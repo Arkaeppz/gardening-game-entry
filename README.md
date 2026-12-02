@@ -51,8 +51,11 @@ synthesized with WebAudio.
   craft|festival&seed=7`, fixed seed 7) and captured at 1280×720 with the
   headless-shell route in `shots.json`.
 - Verification: the dossier is built with `MAKEFUN_OUTPUT_DIR=out node
-  main.ts`; screenshots were captured twice for the cover and byte-compared
-  for determinism.
+  main.ts` (run twice, byte-identical); all four screenshots were captured
+  twice and byte-compared for determinism. The four scenes are one garden on
+  Days 4–7 of the same season, so the crops visibly grow between screenshots;
+  every bed carries a summary plate (crop, stage counts, watering) in the game
+  itself.
 
 ---
 

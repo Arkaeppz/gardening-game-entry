@@ -176,16 +176,18 @@ export function drawCraftPanel(ctx, state) {
     text(ctx, `${ITEM_NAME[item]} ${state.materials[item]}`, mx + 20, 516, 12, '#fff6dd', 'left');
     mx += 118;
   }
-  // Seed shop row.
+  // Seed shop row: every packet prices its whole schedule — seed cost, days to grow,
+  // and what a ripe crop sells for — so the plant-now-or-wait choice is on the panel.
   text(ctx, 'SEED STALL — click a packet to buy (coins):', 360, 556, 12, '#ffcf3f', 'left');
   CROP_IDS.forEach((id, i) => {
     const x = 360 + i * 94;
     ctx.fillStyle = 'rgba(255,246,221,0.10)';
     ctx.beginPath();
-    ctx.roundRect(x, 566, 86, 30, 7);
+    ctx.roundRect(x, 562, 86, 34, 7);
     ctx.fill();
-    drawSeedIcon(ctx, id, x + 13, 581, 7);
-    text(ctx, `${CROPS[id].name} ${CROPS[id].seed}c`, x + 26, 585, 11, '#fff6dd', 'left');
+    drawSeedIcon(ctx, id, x + 12, 579, 7);
+    text(ctx, `${CROPS[id].name} ${CROPS[id].seed}c`, x + 23, 577, 10.5, '#fff6dd', 'left');
+    text(ctx, `${CROPS[id].growDays} days → ${CROPS[id].price}c`, x + 23, 591, 9.5, '#b8e986', 'left');
   });
   text(ctx, 'Press C or click outside to close', 640, 606, 11, 'rgba(255,246,221,0.6)');
 }

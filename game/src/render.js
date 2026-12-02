@@ -2,7 +2,7 @@
 // The camera shows a 1280x720 window of the 1920x1200 garden; every crop stage has its own
 // silhouette, and the ground is layered with hundreds of seeded details so no frame reads flat.
 
-import { CROPS, CROP_IDS, FONT, PALETTE, VIEW, WORLD } from './config.js';
+import { CROPS, CROP_IDS, FONT, PALETTE, STAGE_NAMES, VIEW, WORLD } from './config.js';
 import { PLOT, bedOrigin, plotCenter } from './world.js';
 import { drawBottomBar, drawCalendar, drawCraftPanel, drawFestival, drawPaused, drawTitle, drawTopBar, panel, text } from './hud.js';
 import { GATHER_SPOTS } from './crafting.js';
@@ -300,11 +300,16 @@ export function createRenderer(canvas, seed) {
             context.stroke();
           }
         }
-        // Moisture sheen on watered plots.
+        // Moisture on watered plots: the soil itself goes dark where it drank, so a
+        // watered bed reads at a glance, with a wet sheen over the top.
         for (const p of state.plots) {
           if (p.bedCol !== col || p.bedRow !== row) continue;
           if (p.water > 0.5 && p.crop) {
             const c = plotCenter(p);
+            context.fillStyle = 'rgba(38, 22, 8, 0.32)';
+            context.beginPath();
+            context.ellipse(sx(c.x, camera), sy(c.y + 13, camera), 29, 12, 0, 0, Math.PI * 2);
+            context.fill();
             context.fillStyle = 'rgba(90, 160, 220, 0.22)';
             context.beginPath();
             context.ellipse(sx(c.x, camera), sy(c.y + 14, camera), 26, 10, 0, 0, Math.PI * 2);
@@ -520,6 +525,48 @@ export function createRenderer(canvas, seed) {
     label('APHIDS', x, y - 22, 10, '#ff9d5c');
   }
 
+  /** A summary plate for every planted bed, riding in the grass gap beside it: the
+   *  bed's crop (or MIXED), how many plots stand at each growth stage, and how many
+   *  are watered — the bed's whole state in one line, where a per-plot tag would
+   *  crowd a 62px plot. Plates sit below their bed, except the back row's, which
+   *  sit above it (below would slide under the hotbar), the sprinkler bed's, which
+   *  sits above it (the fence stands in its gap below), and the greenhouse bed's,
+   *  which its own GREENHOUSE PLOT nameplate already covers. */
+  function drawBedLabels(state, camera) {
+    for (let row = 0; row < 3; row += 1) {
+      for (let col = 0; col < 4; col += 1) {
+        const plots = state.plots.filter((p) => p.bedCol === col && p.bedRow === row && p.crop);
+        if (plots.length === 0) continue;
+        if (state.buildings.some((b) => b.kind === 'greenhouse' && b.bedCol === col && b.bedRow === row)) continue;
+        const kinds = new Set(plots.map((p) => p.crop));
+        const title = kinds.size === 1 ? `${CROPS[plots[0].crop].name.toUpperCase()} BED` : 'MIXED BED';
+        const stages = [0, 0, 0, 0];
+        let watered = 0;
+        for (const p of plots) {
+          stages[p.stage] += 1;
+          if (p.water > 0.5) watered += 1;
+        }
+        const parts = [title];
+        for (let s = 3; s >= 0; s -= 1) {
+          if (stages[s] > 0) parts.push(`${stages[s]} ${STAGE_NAMES[s].toUpperCase()}`);
+        }
+        parts.push(`WATER ${watered}/${plots.length}`);
+        const value = parts.join(' · ');
+        const o = bedOrigin(col, row);
+        const above = row === 2 || (col === 1 && row === 1);
+        const x = sx(o.x + 101, camera);
+        const y = sy(above ? o.y - 21 : o.y + 150, camera);
+        context.font = font(10);
+        const w = context.measureText(value).width + 14;
+        context.fillStyle = 'rgba(32, 26, 14, 0.82)';
+        context.beginPath();
+        context.roundRect(x - w / 2, y, w, 15, 7);
+        context.fill();
+        label(value, x, y + 11.5, 10, '#fff6dd');
+      }
+    }
+  }
+
   function drawBuildings(state, camera) {
     for (const b of state.buildings) {
       const x = sx(b.x, camera);
@@ -567,6 +614,7 @@ export function createRenderer(canvas, seed) {
         context.fillStyle = '#6b4a2f';
         context.fillRect(x - 36, y - 34, 6, 38);
         context.fillRect(x + 30, y - 34, 6, 38);
+        label('FENCE', x, y + 16, 11, '#fff6dd');
       } else if (b.kind === 'sprinkler') {
         context.fillStyle = '#5f7d8a';
         context.beginPath();
@@ -586,12 +634,35 @@ export function createRenderer(canvas, seed) {
         }
         label('SPRINKLER', x, y + 14, 10, '#bfe8ff');
       } else if (b.kind === 'greenhouse') {
-        context.fillStyle = 'rgba(190, 230, 245, 0.75)';
+        // Glass light enough that the seedlings inside stay readable through it —
+        // a washed-out blue box would hide the very crops the glass protects.
+        context.fillStyle = 'rgba(190, 230, 245, 0.42)';
         context.beginPath();
         context.roundRect(x - 100, y - 70, 200, 140, 10);
         context.fill();
+        context.fillStyle = 'rgba(255, 255, 255, 0.20)';
+        context.beginPath();
+        context.moveTo(x - 84, y + 62);
+        context.lineTo(x - 30, y - 62);
+        context.lineTo(x + 2, y - 62);
+        context.lineTo(x - 52, y + 62);
+        context.closePath();
+        context.fill();
         context.strokeStyle = '#5f4526';
         context.lineWidth = 3;
+        context.beginPath();
+        context.roundRect(x - 100, y - 70, 200, 140, 10);
+        context.stroke();
+        context.lineWidth = 2;
+        for (const gx of [-34, 34]) {
+          context.beginPath();
+          context.moveTo(x + gx, y - 70);
+          context.lineTo(x + gx, y + 70);
+          context.stroke();
+        }
+        context.beginPath();
+        context.moveTo(x - 100, y);
+        context.lineTo(x + 100, y);
         context.stroke();
         // The nameplate hangs below the glass, at the bed's bottom edge: above the glass
         // it covered the back row's READY pills.
@@ -902,6 +973,7 @@ export function createRenderer(canvas, seed) {
     drawBeds(state, camera);
     for (const p of state.plots) if (p.crop) drawCrop(state, camera, p);
     for (const p of state.plots) drawAphids(state, camera, p);
+    drawBedLabels(state, camera);
     drawBuildings(state, camera);
     drawPests(state, camera);
     drawGardener(state, camera);
