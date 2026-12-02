@@ -80,7 +80,7 @@ export function stepGrowth(state) {
 
 function plotCenter(plot) {
   // Mirrors world.plotCenter without importing the bed layout twice.
-  return { x: 150 + plot.bedCol * 430 + (plot.px + 0.5) * 62 + 8, y: 300 + plot.bedRow * 250 + (plot.py + 0.5) * 62 + 8 };
+  return { x: 150 + plot.bedCol * 430 + (plot.px + 0.5) * 62 + 8, y: 286 + plot.bedRow * 200 + (plot.py + 0.5) * 62 + 8 };
 }
 function plotCenterX(plot) { return plotCenter(plot).x; }
 function plotCenterY(plot) { return plotCenter(plot).y; }

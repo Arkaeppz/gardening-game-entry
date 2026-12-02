@@ -593,11 +593,13 @@ export function createRenderer(canvas, seed) {
         context.strokeStyle = '#5f4526';
         context.lineWidth = 3;
         context.stroke();
+        // The nameplate hangs below the glass, at the bed's bottom edge: above the glass
+        // it covered the back row's READY pills.
         context.fillStyle = 'rgba(32, 26, 14, 0.8)';
         context.beginPath();
-        context.roundRect(x - 72, y - 92, 144, 18, 9);
+        context.roundRect(x - 72, y + 76, 144, 18, 9);
         context.fill();
-        label('GREENHOUSE PLOT', x, y - 78, 11, '#fff6dd');
+        label('GREENHOUSE PLOT', x, y + 90, 11, '#fff6dd');
       }
     }
   }
@@ -627,7 +629,12 @@ export function createRenderer(canvas, seed) {
         context.lineTo(x + 28, y - 2);
         context.closePath();
         context.fill();
-        label('CROW!', x, y - 34, 12, '#ff6b5e');
+        // The name rides on a chip well above the wingspan, so the sprite never covers it.
+        context.fillStyle = 'rgba(32, 26, 14, 0.8)';
+        context.beginPath();
+        context.roundRect(x - 27, y - 70, 54, 17, 8);
+        context.fill();
+        label('CROW!', x, y - 57, 12, '#ff6b5e');
       } else if (pest.kind === 'mole') {
         context.fillStyle = '#7a5230';
         context.beginPath();
@@ -846,19 +853,32 @@ export function createRenderer(canvas, seed) {
         context.fillStyle = `rgba(255, 255, 220, ${state.stormFlash * 1.4})`;
         context.fillRect(0, 0, VIEW.width, VIEW.height);
       }
-      label(state.weather === 'storm' ? '⚡ STORM — crops outside a greenhouse take damage!' : '☂ RAIN — every plot is watered free!', 640, 96, 15, '#e8f6ff');
-    } else {
-      // Warm sun glow.
-      const g = context.createRadialGradient(1080, 60, 10, 1080, 60, 260);
-      g.addColorStop(0, 'rgba(255, 240, 170, 0.35)');
-      g.addColorStop(1, 'rgba(255, 240, 170, 0)');
-      context.fillStyle = g;
-      context.fillRect(0, 0, VIEW.width, VIEW.height);
-      context.fillStyle = '#ffdf5e';
+      // The weather banner sits on a dark chip below the top bar: at its old height the
+      // text ran straight over the back row's READY pills.
+      const banner = state.weather === 'storm' ? '⚡ STORM — crops outside a greenhouse take damage!' : '☂ RAIN — every plot is watered free!';
+      context.font = font(15);
+      const bannerWidth = context.measureText(banner).width + 28;
+      context.fillStyle = 'rgba(32, 26, 14, 0.8)';
       context.beginPath();
-      context.arc(1080, 60, 30, 0, Math.PI * 2);
+      context.roundRect(640 - bannerWidth / 2, 110, bannerWidth, 26, 13);
       context.fill();
+      label(banner, 640, 128, 15, '#e8f6ff');
     }
+  }
+
+  /** The sun, painted as backdrop right after the ground: late in the stack its disc
+   *  landed on top of the top-right bed's READY pill and hid its first letters. */
+  function drawSunBackdrop(state) {
+    if (state.weather !== 'sun') return;
+    const g = context.createRadialGradient(1080, 60, 10, 1080, 60, 260);
+    g.addColorStop(0, 'rgba(255, 240, 170, 0.35)');
+    g.addColorStop(1, 'rgba(255, 240, 170, 0)');
+    context.fillStyle = g;
+    context.fillRect(0, 0, VIEW.width, VIEW.height);
+    context.fillStyle = '#ffdf5e';
+    context.beginPath();
+    context.arc(1080, 60, 30, 0, Math.PI * 2);
+    context.fill();
   }
 
   function drawHint(state) {
@@ -874,6 +894,7 @@ export function createRenderer(canvas, seed) {
     context.translate(view.x, view.y);
     context.scale(view.scale, view.scale);
     drawGround(state, camera);
+    drawSunBackdrop(state);
     drawPond(state, camera);
     drawGreenhouse(state, camera);
     drawTrees(state, camera);

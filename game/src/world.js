@@ -12,7 +12,9 @@ export const BED_PLOT_H = 2;
 export const PLOT = 62;
 
 export function bedOrigin(col, row) {
-  return { x: 150 + col * 430, y: 300 + row * 250 };
+  // Rows sit high and tight (286 + row * 200) so all three bed rows fit between the top
+  // bar and the bottom hotbar in the 1280x720 frame the screenshots are judged at.
+  return { x: 150 + col * 430, y: 286 + row * 200 };
 }
 
 export function plotCenter(plot) {

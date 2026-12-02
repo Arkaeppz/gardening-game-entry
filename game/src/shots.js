@@ -70,7 +70,7 @@ function tidyStaging(state) {
 /** Defences standing in the grass gaps between the beds, where the camera can see them. */
 function placeDefences(state) {
   placeBuilding(state, 'scarecrow', 880, 500);
-  placeBuilding(state, 'fence', 700, 750);
+  placeBuilding(state, 'fence', 700, 666);
   placeBuilding(state, 'sprinkler', bedOrigin(1, 1).x + 100, bedOrigin(1, 1).y + 70);
   placeBuilding(state, 'greenhouse', bedOrigin(2, 1).x + 100, bedOrigin(2, 1).y + 70);
 }
@@ -96,10 +96,12 @@ function stageCover(state) {
   state.player.waterArc = { x: c.x, y: c.y, t: 0, life: 0.6 };
   waterPlot(state, target);
   tidyStaging(state);
-  addFloater(state, c.x, c.y - 30, '+WATERED', '#7ec8f7');
+  // Floater anchors are picked to clear the READY pills (which sit 52..37px above a plot
+  // centre): +WATERED rides low over its own plot, READY! floats a full row higher.
+  addFloater(state, c.x, c.y - 9, '+WATERED', '#7ec8f7');
   const ripe = state.plots.find((p) => p.bedCol === 0 && p.bedRow === 0 && p.px === 2 && p.py === 1);
-  addFloater(state, plotCenter(ripe).x, plotCenter(ripe).y - 30, 'READY!', '#b8e986');
-  setCamera(state, 110, 200);
+  addFloater(state, plotCenter(ripe).x, plotCenter(ripe).y - 71, 'READY!', '#b8e986');
+  setCamera(state, 60, 200);
   state.hint = 'Click a plot to water it — ripe crops glow READY';
 }
 
@@ -137,8 +139,10 @@ function stagePests(state) {
   state.player.walkT = 0.6;
   tidyStaging(state);
   const hit = aphidPlots[1];
-  addFloater(state, plotCenter(hit).x, plotCenter(hit).y - 30, 'APHIDS!', '#ff9d5c');
-  setCamera(state, 110, 200);
+  // High anchor: the grass gap above the bed, clear of the READY pills and of the small
+  // APHIDS tags the renderer hangs 28px above each infested plot.
+  addFloater(state, plotCenter(hit).x, plotCenter(hit).y - 71, 'APHIDS!', '#ff9d5c');
+  setCamera(state, 60, 200);
   state.hint = 'F — shoo pests · a scarecrow keeps crows off · fences stop moles';
 }
 
@@ -159,7 +163,7 @@ function stageCraft(state) {
   state.player.tool = 'build';
   state.craftOpen = true;
   tidyStaging(state);
-  setCamera(state, 110, 200);
+  setCamera(state, 60, 200);
   state.hint = null;
 }
 
@@ -187,7 +191,9 @@ function stageFestival(state) {
   state.player.x = 960;
   state.player.y = 640;
   tidyStaging(state);
-  setCamera(state, 110, 200);
+  // Camera x=60 (not 110): with the beds shifted up, the top-right bed's back READY pill
+  // would otherwise sit behind the sun disc in the top-right corner.
+  setCamera(state, 60, 200);
 }
 
 export function stageShot(state, shot) {
